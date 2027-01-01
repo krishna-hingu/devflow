@@ -7,10 +7,40 @@ yarn-error.log*
 pnpm-debug.log*
 lerna-debug.log*
 
+# Dependencies
 node_modules
+
+# Build & cache outputs
 dist
 dist-ssr
+build
+.turbo
+.eslintcache
+*.tsbuildinfo
+
+# Test & coverage outputs
+coverage
+playwright-report
+test-results
+.nyc_output
+
+# Environment variables & secrets
+.env
+.env.*
+!.env.example
 *.local
+*.pem
+*.key
+*.p12
+*.pfx
+*.crt
+
+# Local database dumps & data
+*.dump
+*.bson
+*.archive
+mongo-data
+redis-data
 
 # Editor directories and files
 .vscode/*

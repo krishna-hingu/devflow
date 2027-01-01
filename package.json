@@ -3,11 +3,22 @@
   "private": true,
   "version": "0.0.0",
   "type": "module",
+  "engines": {
+    "node": ">=26.0.0"
+  },
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
   "scripts": {
-    "dev": "vite",
-    "build": "vite build",
+    "dev": "vite archive/devflow-v1",
+    "build": "vite build archive/devflow-v1",
+    "preview": "vite preview archive/devflow-v1",
     "lint": "eslint .",
-    "preview": "vite preview"
+    "format:check": "node scripts/run-workspaces.mjs format:check",
+    "typecheck": "node scripts/run-workspaces.mjs typecheck",
+    "test": "node scripts/run-workspaces.mjs test",
+    "audit:deps": "npm audit --audit-level=high"
   },
   "dependencies": {
     "@tailwindcss/vite": "^4.3.3",
