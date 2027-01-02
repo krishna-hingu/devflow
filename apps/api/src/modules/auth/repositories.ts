@@ -79,12 +79,18 @@ export function createMongoAuthRepositories(): AuthRepositories {
           .lean()
           .exec(),
       updatePreferences: (id, preferences) =>
-        UserModel.findOneAndUpdate({ id }, { $set: { preferences } }, { returnDocument: 'after' }).lean().exec(),
+        UserModel.findOneAndUpdate({ id }, { $set: { preferences } }, { returnDocument: 'after' })
+          .lean()
+          .exec(),
       async updatePasswordHash(id, passwordHash) {
         await UserModel.updateOne({ id }, { $set: { passwordHash } }).exec();
       },
       markEmailVerified: (id, verifiedAt) =>
-        UserModel.findOneAndUpdate({ id }, { $set: { emailVerifiedAt: verifiedAt } }, { returnDocument: 'after' })
+        UserModel.findOneAndUpdate(
+          { id },
+          { $set: { emailVerifiedAt: verifiedAt } },
+          { returnDocument: 'after' },
+        )
           .lean()
           .exec(),
     },

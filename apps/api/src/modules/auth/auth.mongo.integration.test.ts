@@ -190,6 +190,132 @@ describe.skipIf(!TEST_URI)('Phase 2 — MongoDB Atlas integration tests (devflow
     expect(auditCount).toBeGreaterThanOrEqual(2);
   });
 
+  it('rejects expired verification token and completes full password recovery with SHA-256 token hashing', async () => {
+    const email = new MemoryEmailAdapter();
+    const app = createApp({ env, authRepos: createMongoAuthRepositories(), emailAdapter: email });
+    const agent = request.agent(app);
+
+    const csrf1 = await getCsrf(agent);
+    const reg = await agent
+      .post('/api/v1/auth/register')
+      .set('Origin', 'http://localhost:5173')
+      .set('X-CSRF-Token', csrf1)
+      .send({
+        name: 'Recovery User',
+        email: 'recovery@example.com',
+        password: 'OldStrongPassword123!',
+      });
+    expect(reg.status).toBe(201);
+    const userId = reg.body.data.user.id as string;
+    const csrf2 = reg.body.data.csrfToken as string;
+
+    // Verify raw verification token is NOT stored in MongoDB (only SHA-256 hash)
+    const rawVerifyToken = extractToken(email.sent[0]?.actionUrl);
+    expect(rawVerifyToken.length).toBeGreaterThanOrEqual(32);
+    const storedVerifyDoc = await ActionTokenModel.findOne({ userId, type: 'verify_email' })
+      .lean()
+      .exec();
+    expect(storedVerifyDoc).toBeTruthy();
+    expect(storedVerifyDoc?.tokenHash).not.toBe(rawVerifyToken);
+    expect(storedVerifyDoc?.tokenHash).toMatch(/^[a-f0-9]{64}$/);
+
+    // Expire verification token directly in MongoDB and verify rejection
+    await ActionTokenModel.updateOne(
+      { userId, type: 'verify_email' },
+      { $set: { expiresAt: new Date(Date.now() - 60_000) } },
+    );
+    const expiredVerify = await agent
+      .post('/api/v1/auth/verify-email')
+      .set('Origin', 'http://localhost:5173')
+      .set('X-CSRF-Token', csrf2)
+      .send({ token: rawVerifyToken });
+    expect(expiredVerify.status).toBe(400);
+
+    // Forgot password returns identical generic message for known & unknown emails
+    const fpKnown = await agent
+      .post('/api/v1/auth/forgot-password')
+      .set('Origin', 'http://localhost:5173')
+      .set('X-CSRF-Token', csrf2)
+      .send({ email: 'recovery@example.com' });
+    const fpUnknown = await agent
+      .post('/api/v1/auth/forgot-password')
+      .set('Origin', 'http://localhost:5173')
+      .set('X-CSRF-Token', csrf2)
+      .send({ email: 'does-not-exist@example.com' });
+    expect(fpKnown.status).toBe(200);
+    expect(fpUnknown.status).toBe(200);
+    expect(fpKnown.body.data.message).toBe(fpUnknown.body.data.message);
+
+    const firstResetUrl = email.sent.filter((m) => m.subject.includes('Reset')).at(-1)?.actionUrl;
+    const expiredResetToken = extractToken(firstResetUrl);
+    const storedResetDoc = await ActionTokenModel.findOne({
+      userId,
+      type: 'reset_password',
+      usedAt: null,
+    })
+      .lean()
+      .exec();
+    expect(storedResetDoc).toBeTruthy();
+    expect(storedResetDoc?.tokenHash).not.toBe(expiredResetToken);
+    expect(storedResetDoc?.tokenHash).toMatch(/^[a-f0-9]{64}$/);
+
+    // Expire reset token and verify rejection
+    await ActionTokenModel.updateOne(
+      { id: storedResetDoc!.id },
+      { $set: { expiresAt: new Date(Date.now() - 60_000) } },
+    );
+    const expiredReset = await agent
+      .post('/api/v1/auth/reset-password')
+      .set('Origin', 'http://localhost:5173')
+      .set('X-CSRF-Token', csrf2)
+      .send({ token: expiredResetToken, newPassword: 'NewStrongPassword456!' });
+    expect(expiredReset.status).toBe(400);
+
+    // Issue a fresh valid reset token
+    await agent
+      .post('/api/v1/auth/forgot-password')
+      .set('Origin', 'http://localhost:5173')
+      .set('X-CSRF-Token', csrf2)
+      .send({ email: 'recovery@example.com' });
+    const validResetUrl = email.sent.filter((m) => m.subject.includes('Reset')).at(-1)?.actionUrl;
+    const validResetToken = extractToken(validResetUrl);
+    expect(validResetToken).not.toBe(expiredResetToken);
+
+    const resetOk = await agent
+      .post('/api/v1/auth/reset-password')
+      .set('Origin', 'http://localhost:5173')
+      .set('X-CSRF-Token', csrf2)
+      .send({ token: validResetToken, newPassword: 'NewStrongPassword456!' });
+    expect(resetOk.status).toBe(200);
+
+    // Replayed reset token rejected
+    const resetReplay = await agent
+      .post('/api/v1/auth/reset-password')
+      .set('Origin', 'http://localhost:5173')
+      .set('X-CSRF-Token', csrf2)
+      .send({ token: validResetToken, newPassword: 'ThirdStrongPassword789!' });
+    expect(resetReplay.status).toBe(400);
+
+    // Existing session revoked after password reset
+    const revokedCheck = await agent.get('/api/v1/workspace');
+    expect(revokedCheck.status).toBe(401);
+
+    // Old password fails; new password succeeds
+    const oldLogin = await agent
+      .post('/api/v1/auth/login')
+      .set('Origin', 'http://localhost:5173')
+      .set('X-CSRF-Token', csrf2)
+      .send({ email: 'recovery@example.com', password: 'OldStrongPassword123!' });
+    expect(oldLogin.status).toBe(401);
+
+    const newLogin = await agent
+      .post('/api/v1/auth/login')
+      .set('Origin', 'http://localhost:5173')
+      .set('X-CSRF-Token', csrf2)
+      .send({ email: 'recovery@example.com', password: 'NewStrongPassword456!' });
+    expect(newLogin.status).toBe(200);
+  });
+
   it('enforces strict MongoDB workspace isolation between two users', async () => {
     const email = new MemoryEmailAdapter();
     const app = createApp({ env, authRepos: createMongoAuthRepositories(), emailAdapter: email });
