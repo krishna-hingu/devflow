@@ -190,27 +190,27 @@ export function AppShell() {
               <Menu className="h-5 w-5" aria-hidden="true" />
             </IconButton>
 
-            <Button
-              variant="secondary"
-              size="sm"
-              onClick={() => setCommandOpen(true)}
-              className="hidden sm:inline-flex min-w-[200px] justify-between text-text-muted"
-            >
-              <span className="flex items-center gap-2">
-                <Search className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>Jump to route...</span>
-              </span>
-              <kbd className="rounded border border-border-default bg-bg-app px-1.5 py-0.5 font-mono text-[10px] text-text-muted">
-                Ctrl K
-              </kbd>
-            </Button>
-            <IconButton
-              label="Open command palette"
-              className="sm:hidden"
-              onClick={() => setCommandOpen(true)}
-            >
-              <Search className="h-4 w-4" aria-hidden="true" />
-            </IconButton>
+            <span className="hidden sm:inline-flex">
+              <Button
+                variant="secondary"
+                size="sm"
+                onClick={() => setCommandOpen(true)}
+                className="min-w-[200px] justify-between text-text-muted"
+              >
+                <span className="flex items-center gap-2">
+                  <Search className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>Jump to route...</span>
+                </span>
+                <kbd className="rounded border border-border-default bg-bg-app px-1.5 py-0.5 font-mono text-[10px] text-text-muted">
+                  Ctrl K
+                </kbd>
+              </Button>
+            </span>
+            <span className="sm:hidden">
+              <IconButton label="Open command palette" onClick={() => setCommandOpen(true)}>
+                <Search className="h-4 w-4" aria-hidden="true" />
+              </IconButton>
+            </span>
           </div>
 
           <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
