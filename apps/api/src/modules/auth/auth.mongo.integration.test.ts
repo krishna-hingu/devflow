@@ -1,3 +1,4 @@
+import { randomBytes } from 'node:crypto';
 import { existsSync } from 'node:fs';
 import { resolve } from 'node:path';
 import mongoose from 'mongoose';
@@ -56,8 +57,8 @@ describe.skipIf(!TEST_URI)('Phase 2 — MongoDB Atlas integration tests (devflow
     WEB_ORIGIN: 'http://localhost:5173',
     LOG_LEVEL: 'silent',
     MONGODB_URI: TEST_URI,
-    CSRF_SECRET: 'integration-csrf-secret-at-least-32-chars-01234',
-    SESSION_SECRET: 'integration-session-secret-at-least-32-chars-5678',
+    CSRF_SECRET: randomBytes(32).toString('hex'),
+    SESSION_SECRET: randomBytes(32).toString('hex'),
     COOKIE_SECURE: 'false',
     COOKIE_SAME_SITE: 'lax',
   });

@@ -39,8 +39,27 @@ jobs:
       - name: Typecheck
         run: npm run typecheck
 
+      - name: Start temporary MongoDB replica set for integration tests
+        run: |
+          docker run -d --name devflow-mongo-ci -p 27017:27017 mongo:8 --replSet rs0 --bind_ip_all
+          for i in $(seq 1 30); do
+            if docker exec devflow-mongo-ci mongosh --quiet --eval "try { quit(rs.status().ok === 1 ? 0 : 1) } catch { rs.initiate({ _id: 'rs0', members: [{ _id: 0, host: '127.0.0.1:27017' }] }); quit(0) }"; then
+              echo "MongoDB replica set ready"
+              exit 0
+            fi
+            sleep 2
+          done
+          echo "MongoDB replica set failed to initialize" >&2
+          exit 1
+
       - name: Run tests
+        env:
+          MONGODB_TEST_URI: mongodb://127.0.0.1:27017/devflow_test?replicaSet=rs0
         run: npm run test
+
+      - name: Stop temporary MongoDB container
+        if: always()
+        run: docker rm -f devflow-mongo-ci || true
 
       - name: Build
         run: npm run build

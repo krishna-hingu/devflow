@@ -1,3 +1,4 @@
+import { randomBytes } from 'node:crypto';
 import request from 'supertest';
 import { describe, expect, it } from 'vitest';
 import { createApp } from '../../app.js';
@@ -11,8 +12,8 @@ function createTestHarness(overrides: Record<string, string> = {}) {
     PORT: '4000',
     WEB_ORIGIN: 'http://localhost:5173',
     LOG_LEVEL: 'silent',
-    CSRF_SECRET: 'test-csrf-secret-with-at-least-32-chars-012345',
-    SESSION_SECRET: 'test-session-secret-with-at-least-32-chars-98765',
+    CSRF_SECRET: randomBytes(32).toString('hex'),
+    SESSION_SECRET: randomBytes(32).toString('hex'),
     COOKIE_SECURE: 'false',
     COOKIE_SAME_SITE: 'lax',
     ...overrides,
@@ -298,7 +299,7 @@ describe('Phase 2 — Auth, Session Security & Workspace Isolation', () => {
     const env = parseEnv({
       NODE_ENV: 'test',
       LOG_LEVEL: 'silent',
-      CSRF_SECRET: 'test-csrf-secret-with-at-least-32-chars-012345',
+      CSRF_SECRET: randomBytes(32).toString('hex'),
     });
     const app = createApp({ env, authRepos: null });
     const agent = request.agent(app);

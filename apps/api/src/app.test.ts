@@ -1,3 +1,4 @@
+import { randomBytes } from 'node:crypto';
 import request from 'supertest';
 import { describe, expect, it } from 'vitest';
 import {
@@ -8,6 +9,9 @@ import {
 } from '@devflow/contracts';
 import { createApp } from './app.js';
 import { parseEnv } from './config/env.js';
+
+const TEST_SESSION_SECRET = randomBytes(32).toString('hex');
+const TEST_CSRF_SECRET = randomBytes(32).toString('hex');
 
 const testEnv = parseEnv({
   NODE_ENV: 'test',
@@ -32,8 +36,8 @@ describe('DevFlow API skeleton', () => {
         NODE_ENV: 'production',
         MONGODB_URI: 'mongodb://127.0.0.1:27017/devflow',
         REDIS_URL: 'redis://127.0.0.1:6379',
-        SESSION_SECRET: 'prod-session-secret-at-least-32-characters',
-        CSRF_SECRET: 'prod-csrf-secret-at-least-32-characters-ok',
+        SESSION_SECRET: TEST_SESSION_SECRET,
+        CSRF_SECRET: TEST_CSRF_SECRET,
         COOKIE_SECURE: 'true',
       }),
     ).not.toThrow();
@@ -47,8 +51,8 @@ describe('DevFlow API skeleton', () => {
       LOG_LEVEL: 'silent',
       MONGODB_URI: 'mongodb://127.0.0.1:27017/devflow',
       REDIS_URL: 'redis://127.0.0.1:6379',
-      SESSION_SECRET: 'prod-session-secret-at-least-32-characters',
-      CSRF_SECRET: 'prod-csrf-secret-at-least-32-characters-ok',
+      SESSION_SECRET: TEST_SESSION_SECRET,
+      CSRF_SECRET: TEST_CSRF_SECRET,
       COOKIE_SECURE: 'true',
     });
     const app = createApp({
