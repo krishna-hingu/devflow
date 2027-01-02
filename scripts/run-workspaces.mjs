@@ -30,12 +30,18 @@ if (foundWorkspaces.length === 0) {
   process.exit(0)
 }
 
-const npmCommand = process.platform === 'win32' ? 'npm.cmd' : 'npm'
-const result = spawnSync(
-  npmCommand,
-  ['run', '--workspaces', '--if-present', scriptName],
-  { stdio: 'inherit' },
-)
+const npmExecPath = process.env.npm_execpath
+const result = npmExecPath
+  ? spawnSync(
+      process.execPath,
+      [npmExecPath, 'run', '--workspaces', '--if-present', scriptName],
+      { stdio: 'inherit' },
+    )
+  : spawnSync(
+      process.platform === 'win32' ? 'npm.cmd' : 'npm',
+      ['run', '--workspaces', '--if-present', scriptName],
+      { stdio: 'inherit', shell: process.platform === 'win32' },
+    )
 
 if (result.error) {
   console.error(result.error.message)
