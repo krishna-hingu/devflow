@@ -1,11 +1,37 @@
+import { existsSync } from 'node:fs';
+import { dirname, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { createApp } from './app.js';
 import { parseEnv } from './config/env.js';
 import { connectMongo, disconnectMongo } from './infrastructure/database/mongo.js';
 import { createLogger } from './infrastructure/logging/logger.js';
 import { connectRedis, disconnectRedis } from './infrastructure/redis/redis.js';
+import {
+  ActionTokenModel,
+  AuthAuditEventModel,
+  SessionModel,
+  UserModel,
+  WorkspaceModel,
+} from './modules/auth/models.js';
 import { createMongoAuthRepositories } from './modules/auth/repositories.js';
 
+function loadRootEnv(): void {
+  const currentDir = dirname(fileURLToPath(import.meta.url));
+  const candidates = [
+    resolve(currentDir, '../../../../.env'), // from dist/server.js or src/server.ts
+    resolve(process.cwd(), '.env'),
+    resolve(process.cwd(), '../../.env'),
+  ];
+  for (const envPath of candidates) {
+    if (existsSync(envPath)) {
+      process.loadEnvFile(envPath);
+      return;
+    }
+  }
+}
+
 async function main(): Promise<void> {
+  loadRootEnv();
   const env = parseEnv();
   const logger = createLogger(env);
   let mongoConnected = false;
@@ -13,6 +39,14 @@ async function main(): Promise<void> {
   if (env.MONGODB_URI) {
     try {
       await connectMongo(env.MONGODB_URI, logger);
+      await Promise.all([
+        UserModel.init(),
+        WorkspaceModel.init(),
+        SessionModel.init(),
+        ActionTokenModel.init(),
+        AuthAuditEventModel.init(),
+      ]);
+      logger.info('Auth model indexes initialized');
       mongoConnected = true;
     } catch (err) {
       logger.warn(

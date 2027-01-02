@@ -12,10 +12,10 @@ export function getMongoStatus(configuredUri?: string): DependencyStatus {
 export async function connectMongo(uri: string, logger: AppLogger): Promise<void> {
   mongoose.set('strictQuery', true);
   await mongoose.connect(uri, {
-    serverSelectionTimeoutMS: 5_000,
+    serverSelectionTimeoutMS: 10_000,
     maxPoolSize: 10,
   });
-  logger.info('Connected to MongoDB');
+  logger.info({ dbName: mongoose.connection.name }, 'Connected to MongoDB');
 }
 
 export async function disconnectMongo(logger: AppLogger): Promise<void> {

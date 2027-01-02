@@ -74,17 +74,17 @@ export function createMongoAuthRepositories(): AuthRepositories {
         UserModel.findOneAndUpdate(
           { id },
           { $set: { name: input.name, timezone: input.timezone } },
-          { new: true },
+          { returnDocument: 'after' },
         )
           .lean()
           .exec(),
       updatePreferences: (id, preferences) =>
-        UserModel.findOneAndUpdate({ id }, { $set: { preferences } }, { new: true }).lean().exec(),
+        UserModel.findOneAndUpdate({ id }, { $set: { preferences } }, { returnDocument: 'after' }).lean().exec(),
       async updatePasswordHash(id, passwordHash) {
         await UserModel.updateOne({ id }, { $set: { passwordHash } }).exec();
       },
       markEmailVerified: (id, verifiedAt) =>
-        UserModel.findOneAndUpdate({ id }, { $set: { emailVerifiedAt: verifiedAt } }, { new: true })
+        UserModel.findOneAndUpdate({ id }, { $set: { emailVerifiedAt: verifiedAt } }, { returnDocument: 'after' })
           .lean()
           .exec(),
     },
@@ -108,7 +108,7 @@ export function createMongoAuthRepositories(): AuthRepositories {
         return WorkspaceModel.findOneAndUpdate(
           { id, ownerUserId, archivedAt: null },
           { $set: update },
-          { new: true },
+          { returnDocument: 'after' },
         )
           .lean()
           .exec();
@@ -153,7 +153,7 @@ export function createMongoAuthRepositories(): AuthRepositories {
         ActionTokenModel.findOneAndUpdate(
           { tokenHash, type, usedAt: null, expiresAt: { $gt: now } },
           { $set: { usedAt: now } },
-          { new: true },
+          { returnDocument: 'after' },
         )
           .lean()
           .exec(),
