@@ -21,6 +21,40 @@ describe('DevFlow API skeleton', () => {
     expect(() => parseEnv({ PORT: 'not-a-number' })).toThrow(/Invalid environment configuration/);
   });
 
+  it('requires MONGODB_URI and REDIS_URL in production', () => {
+    expect(() => parseEnv({ NODE_ENV: 'production' })).toThrow(/MONGODB_URI/);
+    expect(() => parseEnv({ NODE_ENV: 'production' })).toThrow(/REDIS_URL/);
+    expect(() =>
+      parseEnv({
+        NODE_ENV: 'production',
+        MONGODB_URI: 'mongodb://127.0.0.1:27017/devflow',
+        REDIS_URL: 'redis://127.0.0.1:6379',
+      }),
+    ).not.toThrow();
+  });
+
+  it('responds 503 degraded in production when required dependencies are disabled', async () => {
+    const prodEnv = parseEnv({
+      NODE_ENV: 'production',
+      PORT: '4000',
+      WEB_ORIGIN: 'https://app.example.com',
+      LOG_LEVEL: 'silent',
+      MONGODB_URI: 'mongodb://127.0.0.1:27017/devflow',
+      REDIS_URL: 'redis://127.0.0.1:6379',
+    });
+    const app = createApp({
+      env: prodEnv,
+      healthDeps: {
+        getMongoStatus: () => 'disabled',
+        getRedisStatus: async () => 'up',
+      },
+    });
+
+    const res = await request(app).get('/health/ready');
+    expect(res.status).toBe(503);
+    expect(ReadinessResponseSchema.parse(res.body).status).toBe('degraded');
+  });
+
   it('responds to GET /health/live with typed DTO and security headers', async () => {
     const app = createApp({
       env: testEnv,

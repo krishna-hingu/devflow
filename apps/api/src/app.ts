@@ -81,7 +81,12 @@ export function createApp(options: CreateAppOptions): Express {
     }),
   );
 
-  app.use('/health', createHealthRouter(healthDeps));
+  app.use(
+    '/health',
+    createHealthRouter(healthDeps, {
+      requireDependencies: env.NODE_ENV === 'production',
+    }),
+  );
   app.use('/api/v1', createApiV1Router());
 
   app.use(notFoundHandler);

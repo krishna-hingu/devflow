@@ -62,10 +62,18 @@ npm run build:v1       # Build preserved v1 prototype
 5. [Security](docs/SECURITY.md)
 6. [Phased Development Plan](docs/DEVELOPMENT_PLAN.md)
 
-## Known limitations (end of Phase 1)
+## API health and readiness semantics
+
+- `GET /health/live` — Liveness probe. Always returns HTTP `200` (`{ status: "ok" }`) when the HTTP process is running; does not depend on external services.
+- `GET /health/ready` — Readiness probe for MongoDB and Redis:
+  - **Development / test (`NODE_ENV !== "production"`):** Unconfigured dependencies report `"disabled"` and readiness returns HTTP `200` (`{ status: "ready" }`) so the Phase 1 skeleton runs without Docker. Any configured dependency that reports `"down"` returns HTTP `503` (`{ status: "degraded" }`).
+  - **Production (`NODE_ENV === "production"`):** Both `MONGODB_URI` and `REDIS_URL` are strictly required by startup environment validation (`parseEnv()` fails closed if missing). In addition, `/health/ready` returns HTTP `503` (`{ status: "degraded" }`) unless both MongoDB and Redis report `"up"`.
+
+## Known limitations (end of Phase 1 remediation)
 
 - No authentication, sessions, or database persistence yet (scheduled for Phase 2–3).
 - Public auth forms (`/login`, `/register`) are visual previews only and display explicit notices.
 - Authenticated `/app/*` routes are empty placeholder shells with no mock domain data.
-- `/health/ready` reports `disabled` for MongoDB and Redis when `MONGODB_URI` / `REDIS_URL` are unset.
-- Local runtime is Node `v24.14.1`; install Node `26` LTS locally to match `.nvmrc` and CI.
+- Local runtime is still Node `v24.14.1` (`OpenJS.NodeJS.LTS` `26.15.1` is available via `winget` but requires user/system-level installation).
+- Interactive browser verification (`1440×900`, `768×1024`, `320×720`) requires Chrome remote debugging (`chrome://inspect/#remote-debugging`) to be enabled locally.
+- Vite bundle warning: single JS chunk is `545.02 kB` before route-level code splitting.

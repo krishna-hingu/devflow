@@ -6,8 +6,16 @@ export interface HealthDependencies {
   getRedisStatus: () => Promise<DependencyStatus>;
 }
 
-export function createHealthRouter(deps: HealthDependencies): Router {
+export interface HealthRouterOptions {
+  requireDependencies?: boolean;
+}
+
+export function createHealthRouter(
+  deps: HealthDependencies,
+  options: HealthRouterOptions = {},
+): Router {
   const router = Router();
+  const { requireDependencies = false } = options;
 
   router.get('/live', (_req, res) => {
     const payload: LivenessResponse = {
@@ -21,7 +29,10 @@ export function createHealthRouter(deps: HealthDependencies): Router {
   router.get('/ready', async (_req, res) => {
     const mongodb = deps.getMongoStatus();
     const redis = await deps.getRedisStatus();
-    const isDegraded = mongodb === 'down' || redis === 'down';
+
+    const isUnhealthy = (status: DependencyStatus) =>
+      requireDependencies ? status !== 'up' : status === 'down';
+    const isDegraded = isUnhealthy(mongodb) || isUnhealthy(redis);
 
     const payload: ReadinessResponse = {
       status: isDegraded ? 'degraded' : 'ready',
