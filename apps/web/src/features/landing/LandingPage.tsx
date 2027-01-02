@@ -45,7 +45,7 @@ export function LandingPage() {
           className="pointer-events-none absolute -top-24 left-1/2 h-72 w-[680px] -translate-x-1/2 rounded-full bg-accent/12 blur-3xl"
         />
         <div className="relative mx-auto flex w-full max-w-[1200px] flex-col items-start gap-6 px-4 py-16 sm:px-6 sm:py-24">
-          <Badge tone="accent">DevFlow v2 · Phase 1 Foundation</Badge>
+          <Badge tone="accent">DevFlow v2 · Phase 2 Auth &amp; Workspace</Badge>
           <h1 className="max-w-3xl text-3xl font-semibold tracking-tight text-text-primary sm:text-5xl">
             Plan, focus, connect code, and automate from one developer workspace.
           </h1>
@@ -54,21 +54,22 @@ export function LandingPage() {
             explainable workflow automations into a single calm, workspace-scoped tool.
           </p>
           <div className="flex flex-wrap items-center gap-3">
-            <Link to="/app/today">
+            <Link to="/register">
               <Button size="lg">
-                <span>Explore app shell</span>
+                <span>Get started</span>
                 <ArrowRight className="h-4 w-4" aria-hidden="true" />
               </Button>
             </Link>
-            <Link to="/register">
+            <Link to="/login">
               <Button variant="secondary" size="lg">
-                Preview sign-up screen
+                Sign in
               </Button>
             </Link>
           </div>
           <p className="text-xs text-text-muted">
-            Current build status: Phase 1 foundation &amp; design system. Authentication, database
-            persistence, GitHub sync, and AI planning are scheduled in subsequent phases.
+            Current build status: Phase 2 authentication, session security, and workspace onboarding
+            are implemented. Projects, tasks, focus, GitHub sync, and AI planning follow in Phases
+            3–9.
           </p>
         </div>
       </section>

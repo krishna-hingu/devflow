@@ -1,4 +1,4 @@
-import { ApiErrorResponseSchema, type ErrorCode } from '@devflow/contracts';
+import { ApiErrorResponseSchema, type CsrfResponse, type ErrorCode } from '@devflow/contracts';
 
 export class ApiClientError extends Error {
   public readonly status: number;
@@ -26,23 +26,56 @@ export interface ApiFetchOptions extends RequestInit {
 }
 
 const API_BASE = (import.meta.env['VITE_API_BASE_URL'] as string | undefined) ?? '/api/v1';
+const STATE_CHANGING = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
+
+// Kept in memory only — never stored in localStorage or sessionStorage
+let inMemoryCsrfToken: string | null = null;
+
+export function setCsrfToken(token: string | null): void {
+  inMemoryCsrfToken = token;
+}
+
+async function ensureCsrfToken(): Promise<string> {
+  if (inMemoryCsrfToken) {
+    return inMemoryCsrfToken;
+  }
+  const res = await fetch(`${API_BASE}/auth/csrf`, {
+    method: 'GET',
+    credentials: 'include',
+    headers: { Accept: 'application/json' },
+  });
+  if (!res.ok) {
+    throw new ApiClientError(res.status, 'INTERNAL_ERROR', 'Unable to initialize CSRF protection.');
+  }
+  const body = (await res.json()) as CsrfResponse;
+  inMemoryCsrfToken = body.data.csrfToken;
+  return inMemoryCsrfToken;
+}
 
 export async function apiFetch<T>(path: string, options: ApiFetchOptions = {}): Promise<T> {
-  const { timeoutMs = 10_000, headers, ...rest } = options;
+  const { timeoutMs = 10_000, headers, method = 'GET', ...rest } = options;
   const controller = new AbortController();
   const timeout = window.setTimeout(() => controller.abort(), timeoutMs);
 
+  const upperMethod = method.toUpperCase();
   const url = path.startsWith('/health') ? path : `${API_BASE}${path}`;
 
   try {
+    const csrfHeader: Record<string, string> = {};
+    if (!path.startsWith('/health') && STATE_CHANGING.has(upperMethod)) {
+      csrfHeader['X-CSRF-Token'] = await ensureCsrfToken();
+    }
+
     const response = await fetch(url, {
       ...rest,
+      method: upperMethod,
       credentials: 'include',
       signal: controller.signal,
       headers: {
         Accept: 'application/json',
         ...(rest.body ? { 'Content-Type': 'application/json' } : {}),
         'X-Request-Id': crypto.randomUUID(),
+        ...csrfHeader,
         ...headers,
       },
     });

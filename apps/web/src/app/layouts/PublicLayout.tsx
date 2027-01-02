@@ -48,7 +48,7 @@ export function PublicLayout() {
 
       <footer className="border-t border-border-default bg-bg-surface/60">
         <div className="mx-auto flex w-full max-w-[1200px] flex-col gap-2 px-4 py-6 text-xs text-text-muted sm:flex-row sm:items-center sm:justify-between sm:px-6">
-          <p>DevFlow — Developer Workflow Workspace (Phase 1 Foundation)</p>
+          <p>DevFlow — Developer Workflow Workspace (Phase 2)</p>
           <p>Plan → Execute → Connect → Automate → Review</p>
         </div>
       </footer>

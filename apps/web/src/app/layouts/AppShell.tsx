@@ -3,7 +3,7 @@ import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom';
 import {
   Bell,
   ChevronDown,
-  LogIn,
+  LogOut,
   Menu,
   PanelLeftClose,
   PanelLeftOpen,
@@ -14,6 +14,7 @@ import {
   X,
 } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
+import { useAuth } from '../../features/auth/authContextDef';
 import { Badge, Button, Dropdown, IconButton } from '../../shared/ui';
 import { cn } from '../../shared/lib/cn';
 import { dialogBackdropVariants, drawerVariants, pageEntryVariants } from '../../shared/lib/motion';
@@ -24,6 +25,7 @@ export function AppShell() {
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
   const [commandOpen, setCommandOpen] = useState(false);
+  const { user, workspace, logout } = useAuth();
   const navigate = useNavigate();
 
   useEffect(() => {
@@ -117,11 +119,13 @@ export function AppShell() {
           ) : (
             <div className="rounded-lg border border-border-default bg-bg-elevated/60 p-3">
               <div className="flex items-center justify-between gap-2">
-                <span className="text-xs font-medium text-text-secondary">Workspace shell</span>
-                <Badge tone="accent">Phase 1</Badge>
+                <span className="truncate text-xs font-medium text-text-secondary">
+                  {workspace?.name ?? 'Workspace'}
+                </span>
+                <Badge tone="accent">Phase 2</Badge>
               </div>
               <p className="mt-1.5 text-xs leading-relaxed text-text-muted">
-                Auth and database-backed features begin in Phase 2–3.
+                Auth &amp; sessions enabled. Projects &amp; tasks begin in Phase 3.
               </p>
             </div>
           )}
@@ -231,8 +235,8 @@ export function AppShell() {
                   <span className="flex h-6 w-6 items-center justify-center rounded-full bg-bg-elevated text-xs font-medium text-text-secondary">
                     <User className="h-3.5 w-3.5" aria-hidden="true" />
                   </span>
-                  <span className="hidden sm:inline text-xs font-medium text-text-secondary">
-                    Guest Preview
+                  <span className="hidden sm:inline max-w-[140px] truncate text-xs font-medium text-text-secondary">
+                    {user?.name ?? 'Account'}
                   </span>
                   <ChevronDown className="h-3.5 w-3.5 text-text-muted" aria-hidden="true" />
                 </button>
@@ -240,27 +244,30 @@ export function AppShell() {
               items={[
                 {
                   id: 'profile',
-                  label: 'Profile (Phase 2)',
+                  label: 'Profile',
                   icon: <User className="h-4 w-4" aria-hidden="true" />,
                   onSelect: () => navigate('/app/settings/profile'),
                 },
                 {
                   id: 'preferences',
-                  label: 'Preferences (Phase 2)',
+                  label: 'Preferences',
                   icon: <Sliders className="h-4 w-4" aria-hidden="true" />,
                   onSelect: () => navigate('/app/settings/preferences'),
                 },
                 {
                   id: 'security',
-                  label: 'Security (Phase 2)',
+                  label: 'Security',
                   icon: <Shield className="h-4 w-4" aria-hidden="true" />,
                   onSelect: () => navigate('/app/settings/security'),
                 },
                 {
-                  id: 'login',
-                  label: 'Sign in screen',
-                  icon: <LogIn className="h-4 w-4" aria-hidden="true" />,
-                  onSelect: () => navigate('/login'),
+                  id: 'logout',
+                  label: 'Sign out',
+                  danger: true,
+                  icon: <LogOut className="h-4 w-4" aria-hidden="true" />,
+                  onSelect: () => {
+                    void logout().then(() => navigate('/login', { replace: true }));
+                  },
                 },
               ]}
             />

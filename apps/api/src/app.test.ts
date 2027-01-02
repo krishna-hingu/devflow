@@ -21,14 +21,20 @@ describe('DevFlow API skeleton', () => {
     expect(() => parseEnv({ PORT: 'not-a-number' })).toThrow(/Invalid environment configuration/);
   });
 
-  it('requires MONGODB_URI and REDIS_URL in production', () => {
+  it('requires MONGODB_URI, REDIS_URL, secrets, and secure cookies in production', () => {
     expect(() => parseEnv({ NODE_ENV: 'production' })).toThrow(/MONGODB_URI/);
     expect(() => parseEnv({ NODE_ENV: 'production' })).toThrow(/REDIS_URL/);
+    expect(() => parseEnv({ NODE_ENV: 'production' })).toThrow(/SESSION_SECRET/);
+    expect(() => parseEnv({ NODE_ENV: 'production' })).toThrow(/CSRF_SECRET/);
+    expect(() => parseEnv({ NODE_ENV: 'production' })).toThrow(/COOKIE_SECURE/);
     expect(() =>
       parseEnv({
         NODE_ENV: 'production',
         MONGODB_URI: 'mongodb://127.0.0.1:27017/devflow',
         REDIS_URL: 'redis://127.0.0.1:6379',
+        SESSION_SECRET: 'prod-session-secret-at-least-32-characters',
+        CSRF_SECRET: 'prod-csrf-secret-at-least-32-characters-ok',
+        COOKIE_SECURE: 'true',
       }),
     ).not.toThrow();
   });
@@ -41,6 +47,9 @@ describe('DevFlow API skeleton', () => {
       LOG_LEVEL: 'silent',
       MONGODB_URI: 'mongodb://127.0.0.1:27017/devflow',
       REDIS_URL: 'redis://127.0.0.1:6379',
+      SESSION_SECRET: 'prod-session-secret-at-least-32-characters',
+      CSRF_SECRET: 'prod-csrf-secret-at-least-32-characters-ok',
+      COOKIE_SECURE: 'true',
     });
     const app = createApp({
       env: prodEnv,
